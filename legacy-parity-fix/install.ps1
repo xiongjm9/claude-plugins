@@ -1,6 +1,9 @@
 # legacy-parity-fix install: run from the repo folder. Only creates junctions; never copies or deletes.
 #   ~/.agents/skills/legacy-parity-fix -> this folder
-#   ~/.claude/skills/legacy-parity-fix, ~/.grok/skills/legacy-parity-fix -> ~/.agents/skills/legacy-parity-fix (skipped if the client dir is missing)
+#   ~/.claude/skills/legacy-parity-fix, ~/.gemini/skills/legacy-parity-fix, ~/.grok/skills/legacy-parity-fix,
+#   ~/.cc-switch/skills/legacy-parity-fix -> ~/.agents/skills/legacy-parity-fix (skipped if the client dir is missing)
+# Antigravity and DSH are not listed: the former reads ~/.gemini/config/skills.json entries,
+# the latter reads the skills-manager "agents" source; both already include ~/.agents/skills.
 $ErrorActionPreference = 'Stop'
 $name = 'legacy-parity-fix'
 $source = $PSScriptRoot
@@ -28,7 +31,7 @@ function Set-Junction([string]$path, [string]$target) {
 if ($source -ieq $entity) { throw 'run this from the repo folder, not through the skill link' }
 New-Item -ItemType Directory -Force -Path (Split-Path $entity) | Out-Null
 Set-Junction $entity $source
-foreach ($dir in @('.claude\skills', '.grok\skills')) {
+foreach ($dir in @('.claude\skills', '.gemini\skills', '.grok\skills', '.cc-switch\skills')) {
     $root = Join-Path $env:USERPROFILE $dir
     if (Test-Path -LiteralPath $root) { Set-Junction (Join-Path $root $name) $entity }
     else { Write-Output "skipped $root (missing)" }
