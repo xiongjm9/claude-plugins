@@ -59,7 +59,7 @@ Set these on the `compaction-codex` row inside a preset's `compaction` group.
 |---|---|---|
 | `auto` | `true` | Compact automatically and recover from context-overflow errors. |
 | `thresholdRatio` | `0.8` | Auto-compact at this fraction of the context window. |
-| `autoCompactTokenLimit` | `0` | Absolute trigger in tokens (Codex `model_auto_compact_token_limit`); `0` uses `thresholdRatio`. |
+| `autoCompactTokenLimit` | `0` | Absolute trigger in tokens (Codex `model_auto_compact_token_limit`); `0` uses `thresholdRatio`. The four presets in this bundle set it to `400000`. |
 | `maxTokens` | `32768` | Output cap for the summary request. The trigger is also capped so the summary request fits. |
 | `userMessageMaxTokens` | `20000` | Budget for verbatim user messages (Codex `COMPACT_USER_MESSAGE_MAX_TOKENS`). |
 | `summarizationProvider` / `summarizationModel` | `''` | Route the summary to another model; empty uses the conversation route (keeps the cache warm). |
@@ -95,9 +95,14 @@ $env:ELECTRON_RUN_AS_NODE = '1'
 ## Maintenance
 
 `cordis.patch.yml` restates the four presets from `@deepseek-ai/dsh-web-app`
-0.2.1-rc.5 verbatim except for the compaction row (and, in `cordis`, a skill-directory
-expression that also works from outside the DSH install). When DSH ships new preset
-contents, copy them again and keep only that change. Removing the bundle restores the
+0.2.2-rc.5 verbatim except for the compaction row (`autoCompactTokenLimit: 400000`,
+and, in `standard` and `cordis`, a skill-directory expression that also works from
+outside the DSH install). When DSH ships new preset contents, copy them again and
+keep that change, and keep the top `dsh-compaction-codex-presence` insert.
+That insert loads `presence.js`, which does nothing. The market only treats a
+bundle as running when a loader entry is named `dsh-compaction-codex` or a
+subpath of it. Preset rows are not such an entry, so without the insert the
+card stays on “重启后生效” after every boot. Removing the bundle restores the
 shipped presets. Sessions keep the preset revision they started with, so the new
 backend applies to sessions created after installation.
 

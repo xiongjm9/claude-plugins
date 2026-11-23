@@ -3,16 +3,30 @@
 # Compaction is mounted per agent preset, inside each preset's `compaction`
 # group (isolate: compaction), so a Host row cannot replace it. A preset row
 # override replaces the whole `config`, so the four shipped Web presets from
-# @deepseek-ai/dsh-web-app 0.2.1-rc.5 (presets/*.patch.yml) are restated here
-# verbatim except for one line in each `compaction` group:
+# @deepseek-ai/dsh-web-app 0.2.2-rc.5 (presets/*.patch.yml) are restated here
+# verbatim except for these intentional changes:
 #
 #   - '@deepseek-ai/dsh-compaction-basic'  →  dsh-compaction-codex
+#   - autoCompactTokenLimit 400000 on each compaction-codex row. A 1M window
+#     at the code default 0.8 does not fire until about 800k tokens.
+#   - in standard and cordis, the skill-directory expression also works when
+#     this patch lives outside the DSH install (Desktop app.asar fallback)
+#
+# The insert below is only so the plugin market can see a live loader entry.
+# Preset rows never appear under the name dsh-compaction-codex, and the market
+# would otherwise stay on "重启后生效" after every boot. presence.js does not
+# compact. Keep this insert when re-copying presets from a newer dsh-web-app.
 #
 # When DSH ships new preset contents, re-copy them from that bundle and keep
-# only this one change. Uninstalling this bundle restores the shipped presets.
+# only these changes. Uninstalling this bundle restores the shipped presets.
 # Existing sessions keep the preset revision they started with.
 
-# ── standard ────────────────────────────────────────────────────────────────
+# Market visibility. Not a second compaction engine.
+- insert:
+    - id: dsh-compaction-codex-presence
+      name: dsh-compaction-codex/presence
+
+# ── standard ────────────────────────────────────────────────────────
 - id: preset-standard
   name: '@deepseek-ai/dsh-agent-preset'
   config:
@@ -37,6 +51,9 @@
         disabled: !!js process.platform !== 'win32'
       - id: tool-fs
         name: '@deepseek-ai/dsh-tool-fs'
+        config:
+          # Set false to drop the apply_patch tool beside edit.
+          applyPatch: false
       - id: tool-fs-search
         name: '@deepseek-ai/dsh-tool-fs-search'
         config:
@@ -47,6 +64,12 @@
         name: '@deepseek-ai/dsh-tool-schedule'
       - id: skill-filesystem
         name: '@deepseek-ai/dsh-skill-filesystem'
+        config:
+          customSkillDirs:
+            # The shipped row resolves the dsh-agent-preset package beside its
+            # own patch file. This patch lives outside the DSH install, so try
+            # that first and fall back to the Desktop app resources directory.
+            - !!js "(() => { const path = process.getBuiltinModule('node:path'); const { createRequire } = process.getBuiltinModule('node:module'); for (const base of [baseUrl, process.argv[1]]) { try { if (base) return path.join(path.dirname(createRequire(base).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills') } catch {} } return path.join(process.resourcesPath ?? '', 'app.asar', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-agent-preset', 'skills') })()"
       - id: tool-skill
         name: '@deepseek-ai/dsh-tool-skill'
       - id: command-goal
@@ -83,6 +106,8 @@
         config:
           - id: compaction-codex
             name: dsh-compaction-codex
+            config:
+              autoCompactTokenLimit: 400000
           - id: command-compact
             name: '@deepseek-ai/dsh-command-compact'
           - id: tool-result-pruner
@@ -99,12 +124,15 @@
         config:
           - id: tool-subagent-control
             name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
           - id: tool-subagent
             name: '@deepseek-ai/dsh-tool-subagent'
             config:
               provider: spawn
               toolName: subagent
-              modelSelectionSettings: true
+              modelSelection: true
+              modelDiscovery: true
           - id: tool-subagent-fork
             name: '@deepseek-ai/dsh-tool-subagent'
             config:
@@ -129,14 +157,16 @@
           searchTimeoutMs: 60000
       - id: present
         name: '@deepseek-ai/dsh-tool-present'
+      - id: tool-office
+        name: '@deepseek-ai/dsh-tool-office'
       - id: tool-plugin-manager
         name: '@deepseek-ai/dsh-plugin-manager/tools'
-        disabled: true
+        disabled: !!js "!ctx.get('profileContext')"
       - id: tool-plugin-market
         name: '@deepseek-ai/dsh-plugin-market/tools'
         disabled: true
 
-# ── ptc ─────────────────────────────────────────────────────────────────────
+# ── ptc ─────────────────────────────────────────────────────────────
 - id: preset-ptc
   name: '@deepseek-ai/dsh-agent-preset'
   config:
@@ -161,6 +191,9 @@
         disabled: !!js process.platform !== 'win32'
       - id: tool-fs
         name: '@deepseek-ai/dsh-tool-fs'
+        config:
+          # Set true to add the apply_patch tool beside edit.
+          applyPatch: false
       - id: tool-fs-search
         name: '@deepseek-ai/dsh-tool-fs-search'
         config:
@@ -207,6 +240,8 @@
         config:
           - id: compaction-codex
             name: dsh-compaction-codex
+            config:
+              autoCompactTokenLimit: 400000
           - id: command-compact
             name: '@deepseek-ai/dsh-command-compact'
           - id: tool-result-pruner
@@ -223,12 +258,15 @@
         config:
           - id: tool-subagent-control
             name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
           - id: tool-subagent
             name: '@deepseek-ai/dsh-tool-subagent'
             config:
               provider: spawn
               toolName: subagent
-              modelSelectionSettings: true
+              modelSelection: true
+              modelDiscovery: true
           - id: tool-subagent-fork
             name: '@deepseek-ai/dsh-tool-subagent'
             config:
@@ -253,12 +291,12 @@
         config:
           fetch: true
           searchTimeoutMs: 60000
-      - id: tool-presentation
-        name: '@deepseek-ai/dsh-agent-tool-presentation'
-        config:
-          mode: ptc
+      - id: tool-executor-ptc
+        name: '@deepseek-ai/dsh-tool-executor-ptc'
       - id: present
         name: '@deepseek-ai/dsh-tool-present'
+      - id: tool-office
+        name: '@deepseek-ai/dsh-tool-office'
       - id: tool-plugin-manager
         name: '@deepseek-ai/dsh-plugin-manager/tools'
         disabled: true
@@ -266,7 +304,7 @@
         name: '@deepseek-ai/dsh-plugin-market/tools'
         disabled: true
 
-# ── minimal ─────────────────────────────────────────────────────────────────
+# ── minimal ─────────────────────────────────────────────────────────
 - id: preset-minimal
   name: '@deepseek-ai/dsh-agent-preset'
   config:
@@ -294,6 +332,8 @@
         config:
           - id: compaction-codex
             name: dsh-compaction-codex
+            config:
+              autoCompactTokenLimit: 400000
           - id: command-compact
             name: '@deepseek-ai/dsh-command-compact'
       - id: persistent-shell
@@ -342,18 +382,20 @@
                 * Please avoid commands that may produce a very large amount of output.
                 * Please run long lived commands in the background, e.g. 'Start-Job' or start a server with Start-Process.
 
-# ── cordis ──────────────────────────────────────────────────────────────────
+# ── cordis ──────────────────────────────────────────────────────────
 - id: preset-cordis
   name: '@deepseek-ai/dsh-agent-preset'
   config:
     id: cordis
     order: 4
     plugins:
+      # The dsh-doc skill owns plugin implementation and authorization guidance.
       - id: persona
         name: '@deepseek-ai/dsh-persona'
         config:
           prefix: >-
             You are a coding agent powered by the {{model}} model.
+            You help the user customize DeepSeek Harness itself.
       - id: agent-instructions
         name: '@deepseek-ai/dsh-agent-instructions'
         config:
@@ -368,6 +410,9 @@
         disabled: !!js process.platform !== 'win32'
       - id: tool-fs
         name: '@deepseek-ai/dsh-tool-fs'
+        config:
+          # Set true to add the apply_patch tool beside edit.
+          applyPatch: false
       - id: tool-fs-search
         name: '@deepseek-ai/dsh-tool-fs-search'
         config:
@@ -410,6 +455,8 @@
         config:
           - id: compaction-codex
             name: dsh-compaction-codex
+            config:
+              autoCompactTokenLimit: 400000
           - id: command-compact
             name: '@deepseek-ai/dsh-command-compact'
           - id: tool-result-pruner
@@ -426,12 +473,15 @@
         config:
           - id: tool-subagent-control
             name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
           - id: tool-subagent
             name: '@deepseek-ai/dsh-tool-subagent'
             config:
               provider: spawn
               toolName: subagent
-              modelSelectionSettings: true
+              modelSelection: true
+              modelDiscovery: true
           - id: tool-subagent-fork
             name: '@deepseek-ai/dsh-tool-subagent'
             config:

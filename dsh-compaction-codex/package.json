@@ -1,6 +1,6 @@
 {
   "name": "dsh-compaction-codex",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Codex-style context compaction for DeepSeek Harness: summarize the whole history, keep recent user messages verbatim.",
   "private": true,
   "type": "module",
@@ -8,6 +8,7 @@
   "main": "index.js",
   "exports": {
     ".": "./index.js",
+    "./presence": "./presence.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
@@ -15,6 +16,7 @@
   },
   "files": [
     "index.js",
+    "presence.js",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
