@@ -58,8 +58,8 @@ Set these on the `compaction-codex` row inside a preset's `compaction` group.
 | Field | Default | Meaning |
 |---|---|---|
 | `auto` | `true` | Compact automatically and recover from context-overflow errors. |
-| `thresholdRatio` | `0.8` | Auto-compact at this fraction of the context window. |
-| `autoCompactTokenLimit` | `0` | Absolute trigger in tokens (Codex `model_auto_compact_token_limit`); `0` uses `thresholdRatio`. The four presets in this bundle set it to `400000`. |
+| `thresholdRatio` | `0.8` | Auto-compact at this fraction of the context window. The four presets in this bundle set it to `0.7`. |
+| `autoCompactTokenLimit` | `0` | Absolute trigger in tokens (Codex `model_auto_compact_token_limit`); `0` uses `thresholdRatio`. Leave this at 0 when using the ratio. |
 | `maxTokens` | `32768` | Output cap for the summary request. The trigger is also capped so the summary request fits. |
 | `userMessageMaxTokens` | `20000` | Budget for verbatim user messages (Codex `COMPACT_USER_MESSAGE_MAX_TOKENS`). |
 | `summarizationProvider` / `summarizationModel` | `''` | Route the summary to another model; empty uses the conversation route (keeps the cache warm). |
@@ -95,7 +95,7 @@ $env:ELECTRON_RUN_AS_NODE = '1'
 ## Maintenance
 
 `cordis.patch.yml` restates the four presets from `@deepseek-ai/dsh-web-app`
-0.2.2-rc.5 verbatim except for the compaction row (`autoCompactTokenLimit: 400000`,
+0.2.2-rc.5 verbatim except for the compaction row (`thresholdRatio: 0.7`,
 and, in `standard` and `cordis`, a skill-directory expression that also works from
 outside the DSH install). When DSH ships new preset contents, copy them again and
 keep that change, and keep the top `dsh-compaction-codex-presence` insert.

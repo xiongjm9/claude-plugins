@@ -7,8 +7,8 @@
 # verbatim except for these intentional changes:
 #
 #   - '@deepseek-ai/dsh-compaction-basic'  →  dsh-compaction-codex
-#   - autoCompactTokenLimit 400000 on each compaction-codex row. A 1M window
-#     at the code default 0.8 does not fire until about 800k tokens.
+#   - thresholdRatio 0.7 on each compaction-codex row. autoCompactTokenLimit
+#     stays 0 so the ratio is what fires. A 1M window compacts near 700k tokens.
 #   - in standard and cordis, the skill-directory expression also works when
 #     this patch lives outside the DSH install (Desktop app.asar fallback)
 #
@@ -107,7 +107,7 @@
           - id: compaction-codex
             name: dsh-compaction-codex
             config:
-              autoCompactTokenLimit: 400000
+              thresholdRatio: 0.7
           - id: command-compact
             name: '@deepseek-ai/dsh-command-compact'
           - id: tool-result-pruner
@@ -241,7 +241,7 @@
           - id: compaction-codex
             name: dsh-compaction-codex
             config:
-              autoCompactTokenLimit: 400000
+              thresholdRatio: 0.7
           - id: command-compact
             name: '@deepseek-ai/dsh-command-compact'
           - id: tool-result-pruner
@@ -333,7 +333,7 @@
           - id: compaction-codex
             name: dsh-compaction-codex
             config:
-              autoCompactTokenLimit: 400000
+              thresholdRatio: 0.7
           - id: command-compact
             name: '@deepseek-ai/dsh-command-compact'
       - id: persistent-shell
@@ -456,7 +456,7 @@
           - id: compaction-codex
             name: dsh-compaction-codex
             config:
-              autoCompactTokenLimit: 400000
+              thresholdRatio: 0.7
           - id: command-compact
             name: '@deepseek-ai/dsh-command-compact'
           - id: tool-result-pruner
