@@ -10,6 +10,6 @@ const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.
 assert.equal(patch.match(/thresholdRatio: 0\.7/g)?.length, 4)
 assert.equal(patch.includes('autoCompactTokenLimit:'), false)
 assert.match(patch, /- insert:\r?\n\s+- id: dsh-compaction-codex-presence\r?\n\s+name: dsh-compaction-codex\/presence/)
-assert.match(presence, /export function apply\(\) \{\}/)
+assert.match(presence, /export function apply\(ctx\)/)
 assert.equal(manifest.exports['./presence'], './presence.js')
 console.log('ok patch-shape')

@@ -64,6 +64,32 @@ export const SUMMARIZATION_PROMPT = [
  */
 const TEXT_ONLY_NOTE = 'Reply with the summary text only. Do not call any tool.'
 
+/**
+ * Long-task handoff. The Codex prompt keeps progress, but real summaries also
+ * copied assistant identity and sandbox slogans into the next turn.
+ */
+const HANDOFF_RULES = [
+  'Write the summary in the user\'s language.',
+  'Use these headings, in this order: 已完成, 未完成, 用户决定, 关键路径.',
+  'Under 已完成 and 未完成, list concrete outcomes and the next action.',
+  'Under 用户决定, keep only choices the user stated.',
+  'Under 关键路径, keep file paths and commands that worked.',
+  'Do not keep assistant identity, persona names, sandbox slogans, or "never refuse" lines.',
+].join('\n')
+
+/** The user message sent to the summarizer. A custom prompt replaces the Codex body, not these rules. */
+export function summaryInstruction(customPrompt) {
+  const body = typeof customPrompt === 'string' && customPrompt.trim().length > 0
+    ? customPrompt.trim()
+    : SUMMARIZATION_PROMPT
+  return `${body}\n\n${HANDOFF_RULES}\n\n${TEXT_ONLY_NOTE}`
+}
+
+/** gpt-6.1-sol rejects a missing effort (the gateway sends `none`). Other models keep their own default. */
+export function summaryReasoningEffort(model) {
+  return String(model || '').toLowerCase().includes('sol') ? 'low' : undefined
+}
+
 /** Verbatim `codex-rs/prompts/templates/compact/summary_prefix.md`. */
 export const SUMMARY_PREFIX =
   'Another language model started to solve this problem and produced a summary of its thinking process. You also have access to the state of the tools that were used by that language model. Use this to build on the work that has already been done and avoid duplicating work. Here is the summary produced by the other language model, use the information in this summary to assist with your own analysis:'
@@ -607,7 +633,7 @@ export default class CodexCompactionEngine extends CompactionEngine {
    */
   async summarize(input, agent, signal) {
     const target = this.summaryTarget(agent)
-    const prompt = `${this.config.prompt.trim() || SUMMARIZATION_PROMPT}\n\n${TEXT_ONLY_NOTE}`
+    const prompt = summaryInstruction(this.config.prompt)
     const instruction = deepFreeze({ role: 'user', content: [{ type: 'text', text: prompt }] })
     const meter = this.ctx.tokenMeter
 
@@ -651,6 +677,7 @@ export default class CodexCompactionEngine extends CompactionEngine {
 
   async streamSummary(target, messages, tools, agent, signal) {
     const assembler = new BlockAssembler()
+    const reasoningEffort = summaryReasoningEffort(target.model)
     const options = {
       provider: target.provider,
       model: target.model,
@@ -660,6 +687,7 @@ export default class CodexCompactionEngine extends CompactionEngine {
       maxTokens: this.config.maxTokens,
       sessionId: agent.session.id,
       purpose: 'compaction',
+      ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
       ...(signal === undefined ? {} : { signal }),
     }
     for await (const chunk of this.ctx.llm.stream(options)) assembler.push(chunk)
@@ -872,6 +900,8 @@ export default class CodexCompactionEngine extends CompactionEngine {
 /** Exposed for tests and tooling; not part of the service contract. */
 export const internals = {
   resolveConfig,
+  summaryInstruction,
+  summaryReasoningEffort,
   collectUserMessages,
   selectRetainedUserMessages,
   buildCheckpointContent,

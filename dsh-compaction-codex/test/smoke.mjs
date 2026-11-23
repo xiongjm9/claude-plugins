@@ -309,6 +309,19 @@ await test('pressure trigger compacts only above the threshold', async () => {
   assert.equal(s.surface.nodes.length, 2)
 })
 
+await test('summary instruction names the handoff headings and drops persona', () => {
+  const text = internals.summaryInstruction('')
+  assert.match(text, /已完成/)
+  assert.match(text, /未完成/)
+  assert.match(text, /用户决定/)
+  assert.match(text, /关键路径/)
+  assert.match(text, /Do not keep assistant identity/)
+  assert.match(text, /Reply with the summary text only/)
+  assert.equal(internals.summaryReasoningEffort('claude-kr-gpt-5.6-sol[1M]'), 'low')
+  assert.equal(internals.summaryReasoningEffort('gpt-6.1-sol'), 'low')
+  assert.equal(internals.summaryReasoningEffort('DeepSeek-V4.1-Flash-1017'), undefined)
+})
+
 await test('config rejects unknown keys and bad values', () => {
   assert.throws(() => internals.resolveConfig({ retainRatio: 0.1 }), /unknown config key/)
   assert.throws(() => internals.resolveConfig({ thresholdRatio: 1.5 }), /thresholdRatio/)

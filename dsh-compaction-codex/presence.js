@@ -1,10 +1,123 @@
 /**
- * Loader entry the plugin market can see.
- *
- * Compaction is mounted inside each agent preset. Those rows replace
- * preset-standard and the others, so the loader's top-level name stays
- * @deepseek-ai/dsh-agent-preset. The market then keeps saying the bundle
- * needs a restart. This entry exists so that name is dsh-compaction-codex.
- * It does not register an engine.
+ * Host loader entry. The market matches this name.
+ * The same entry also guards long-task calls the compaction engine cannot see,
+ * because that engine runs inside the preset, not on the host.
  */
-export function apply() {}
+
+const MODE_RANK = {
+  'read-only': 0,
+  'workspace-write': 1,
+  'danger-full-access': 2,
+}
+
+const FATAL_PROVIDER_SNIPPETS = [
+  'include_not_supported',
+  'no api key',
+  'no route matched',
+  'task affinity',
+]
+
+const WIDE_ROOTS = new Set(['d:', 'd:\\code', 'd:\\workspace'])
+
+const SUBAGENT_NOTE = '父任务已经核对过的文件契约、路径和决定要写在任务里，不要再全量重读公共组件。'
+
+const WIDE_SCAN_DENY = '不要对 D:\\、D:\\code、D:\\workSpace 做 Get-ChildItem -Recurse。改用 rg，或把路径缩到具体项目目录。'
+
+export function isFatalProviderFailure(failure) {
+  const message = String(failure?.message || '').toLowerCase()
+  return FATAL_PROVIDER_SNIPPETS.some((snippet) => message.includes(snippet))
+}
+
+export function shouldDropEscalation(requested, effective) {
+  const requestedRank = MODE_RANK[requested]
+  const effectiveRank = MODE_RANK[effective]
+  if (requestedRank === undefined || effectiveRank === undefined) return false
+  return requestedRank <= effectiveRank
+}
+
+export function wrapBrowserAwait(script) {
+  const text = String(script ?? '')
+  if (!/\bawait\b/.test(text)) return text
+  if (/^\s*\(?\s*async\b/.test(text)) return text
+  return `(async () => {\n${text}\n})()`
+}
+
+function normalizeRoot(value) {
+  return String(value || '').replace(/\//g, '\\').replace(/\\+$/g, '').toLowerCase()
+}
+
+function commandPaths(command) {
+  const found = []
+  const re = /(?:'([^']*)'|"([^"]*)"|([A-Za-z]:\\(?:[^\\\s'"]+\\?)*))/g
+  for (const match of String(command || '').matchAll(re)) {
+    found.push(match[1] ?? match[2] ?? match[3] ?? '')
+  }
+  return found
+}
+
+/** True when a shell command recursively lists a drive or workspace root. */
+export function isWideRecursiveShell(command) {
+  const text = String(command || '')
+  if (!/(?:^|\s)-Recurse\b|(?:^|\s)-r\b/i.test(text)) return false
+  return commandPaths(text).some((item) => WIDE_ROOTS.has(normalizeRoot(item)))
+}
+
+export function noteSubagentArgs(args) {
+  if (args === null || typeof args !== 'object') return false
+  for (const key of ['prompt', 'task', 'message']) {
+    if (typeof args[key] !== 'string' || args[key].includes(SUBAGENT_NOTE)) continue
+    args[key] = `${SUBAGENT_NOTE}\n\n${args[key]}`
+    return true
+  }
+  return false
+}
+
+function effectiveMode(ctx, exec) {
+  const policy = ctx.sandboxPolicy
+  if (policy === undefined || typeof policy.resolve !== 'function') return undefined
+  try {
+    const session = exec?.agent?.session
+    const resolved = policy.resolve(session === undefined ? {} : { session })
+    return resolved?.mode
+  } catch {
+    return undefined
+  }
+}
+
+function shellCommand(args) {
+  if (typeof args?.command === 'string') return args.command
+  if (typeof args?.cmd === 'string') return args.cmd
+  return ''
+}
+
+export function apply(ctx) {
+  ctx.on('agent/request-error', async (payload, next) => {
+    if (isFatalProviderFailure(payload?.failure)) {
+      ctx.logger?.warn?.(`compaction-codex: not retrying provider failure: ${payload.failure?.message ?? ''}`)
+      return undefined
+    }
+    return next()
+  })
+
+  ctx.on('tools/pre-execute', async (exec, next) => {
+    const args = exec?.arguments
+    const name = exec?.name
+    if (args !== null && typeof args === 'object') {
+      if (name === 'subagent') noteSubagentArgs(args)
+      if (name === 'browser_execute' && typeof args.script === 'string') {
+        args.script = wrapBrowserAwait(args.script)
+      }
+      if (typeof args.sandbox_permissions === 'string') {
+        const mode = effectiveMode(ctx, exec)
+        if (shouldDropEscalation(args.sandbox_permissions, mode)) {
+          delete args.sandbox_permissions
+          delete args.justification
+        }
+      }
+      if ((name === 'pwsh' || name === 'bash' || name === 'powershell' || name === 'shell') && isWideRecursiveShell(shellCommand(args))) {
+        return { kind: 'deny', reason: WIDE_SCAN_DENY }
+      }
+    }
+    return next()
+  })
+}

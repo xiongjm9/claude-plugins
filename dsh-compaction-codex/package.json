@@ -1,6 +1,6 @@
 {
   "name": "dsh-compaction-codex",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Codex-style context compaction for DeepSeek Harness: summarize the whole history, keep recent user messages verbatim.",
   "private": true,
   "type": "module",
