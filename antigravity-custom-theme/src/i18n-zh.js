@@ -230,6 +230,31 @@ module.exports.exact = {
   'Regroup Google3 Chats': '重新分组 Google3 会话', 'Google3 chats will be regrouped into their workspaces in the sidebar.': 'Google3 会话会在侧栏中按工作区重新分组。',
   'This migration may mess up your settings, chats, and sidebar.': '这次迁移可能会打乱你的设置、会话和侧栏。',
   'Follow the guide at': '请按照', 'to back up your data and run the migration.': '中的指引备份数据并运行迁移。',
+
+  // 2.32–2.35 新界面
+  'Featured': '精选', 'Add': '添加', 'Added': '已添加', 'See more': '查看更多', 'Install': '安装',
+  'Uninstall': '卸载', 'Update': '更新', 'Enable': '启用', 'Disable': '停用', 'Enabled': '已启用',
+  'Loading': '加载中', 'Loading...': '加载中…', 'Retry': '重试', 'Environment': '环境',
+  'SSH Host': 'SSH 主机', 'SSH Host...': 'SSH 主机…', 'Connect to SSH Host...': '连接到 SSH 主机…',
+  'Thinking effort': '思考力度', 'Side Question': '侧问', 'Side question': '侧问',
+  'Insert into main conversation': '插入到主会话', 'Pull Requests': '拉取请求', 'Pull Request': '拉取请求',
+  'Everforest Light': 'Everforest 浅色', 'Everforest Dark': 'Everforest 深色',
+  'Dynamic Workflows': '动态工作流', 'Input Box': '输入框', 'Open IDE': '打开 IDE',
+  'Full View': '完整视图', 'File Viewer': '文件查看器', 'Worked for': '已用时',
+  'Archived': '已归档', 'Star': '加星', 'Unstar': '取消加星', 'Pin': '置顶', 'Unpin': '取消置顶',
+  'Rename...': '重命名…', 'Tag': '标签', 'Group': '分组', 'Clone': '克隆',
+  'Auto mode': '自动模式', 'Other License': '其他许可',
+  'Voice mode': '语音模式', 'Voice dictation': '语音听写', 'Start Voice mode': '开始语音模式',
+  'Stop Voice mode': '停止语音模式', 'Configure on GitHub': '在 GitHub 上配置',
+  'Bundle': '套件', 'Bundles': '套件',
+  'Connect to Google Workspace, including Docs, Sheets, Slides, Drive, Calendar, and Gmail.': '连接 Google Workspace，包括文档、表格、幻灯片、云端硬盘、日历和 Gmail。',
+  'Read, draft, and edit docs.': '阅读、起草和编辑文档。',
+  'Read, write, and format spreadsheets.': '阅读、编写和设置表格格式。',
+  'Read, edit, and export presentations.': '阅读、编辑和导出演示文稿。',
+  'Search, upload, download, and share files.': '搜索、上传、下载和分享文件。',
+  'Prototype, build & run modern apps that users love with Firebase\'s backend, AI, and operational infrastructure.': '用 Firebase 的后端、AI 和运维基础设施，原型、构建并运行用户喜欢的现代应用。',
+  'Choose whether Enter or Ctrl+Enter sends messages.': '选择按 Enter 还是 Ctrl+Enter 发送消息。',
+  'Enter sends the message': '按 Enter 发送', 'Ctrl+Enter sends the message': '按 Ctrl+Enter 发送',
 };
 
 // 只在后一个兄弟节点是指定内容时才翻的词：单独出现时意思不同（例如 Type 在别处是「类型」）
@@ -256,4 +281,8 @@ module.exports.patterns = [
   ['^Send feedback as (.+)$', '以 $1 身份发送反馈'],
   // 时长里的 day / hour / minute 由 i18n.js 统一换成中文
   ['^You have used some of your weekly limit, it will fully refresh in (.+)\\.$', '本周额度已用掉一部分，将在 $1后完全恢复。'],
+  ['^Worked for (.+)$', '已用时 $1'],
+  ['^(\\d+) subagents?$', '$1 个子智能体'],
+  ['^Failed to install marketplace customization "(.+)"\\.?', '安装市场插件「$1」失败'],
+  ['^Side questions? \\(/btw\\)$', '侧问（/btw）'],
 ];
