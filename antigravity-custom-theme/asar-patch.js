@@ -5,7 +5,14 @@ const crypto = require('crypto');
 
 const MARKER = 'custom-theme injection hook';
 const HOOK_VERSION = 2;
-const ANCHOR = 'void win.loadURL(url);';
+// 2.35 起主窗口不再直接 void win.loadURL(url)，改走 loadHubWindowUrl。两条都认，插在真正加载页面前。
+const ANCHORS = [
+  'void loadHubWindowUrl(win, url, { skipBootstrapMint });',
+  'void win.loadURL(url);',
+];
+function matchedAnchor(content) {
+  return ANCHORS.find((anchor) => content.includes(anchor)) || null;
+}
 const START_TAG = `// === Antigravity ${MARKER} (start)`;
 const END_TAG = `// === Antigravity ${MARKER} (end) ===`;
 
@@ -88,7 +95,7 @@ function findTarget(asar) {
     if (!p.endsWith('.js') || entry.unpacked || entry.offset === undefined) continue;
     const start = asar.dataStart + Number(entry.offset);
     const content = asar.bytes.toString('utf8', start, start + entry.size);
-    if (!content.includes(ANCHOR) && !content.includes(MARKER)) continue;
+    if (!matchedAnchor(content) && !content.includes(MARKER)) continue;
     const hit = { file: p, entry, content };
     if (content.includes('function createWindow(')) return hit;
     fallback = fallback || hit;
@@ -125,12 +132,13 @@ function status(asarPath = defaultAsarPath()) {
 function patch(asarPath = defaultAsarPath()) {
   const asar = readAsar(asarPath);
   const t = findTarget(asar);
-  if (!t) throw new Error(`未找到锚点 ${ANCHOR}，Antigravity 可能改了 createWindow，需要更新 asar-patch.js`);
+  if (!t) throw new Error(`未找到锚点 ${ANCHORS.join(' / ')}，Antigravity 可能改了 createWindow，需要更新 asar-patch.js`);
   const version = hookVersionOf(t.content);
   if (version === HOOK_VERSION) return { changed: false, file: t.file };
 
   const base = stripHook(t.content);
-  const idx = base.indexOf(ANCHOR);
+  const anchor = matchedAnchor(base);
+  const idx = anchor ? base.indexOf(anchor) : -1;
   if (idx < 0) throw new Error('去掉旧钩子后找不到锚点');
   const lineStart = base.lastIndexOf('\n', idx) + 1;
   const buf = Buffer.from(base.slice(0, lineStart) + HOOK + base.slice(lineStart), 'utf8');
@@ -171,4 +179,4 @@ function patch(asarPath = defaultAsarPath()) {
   return { changed: true, upgraded: version > 0, file: t.file, size: out.length };
 }
 
-module.exports = { MARKER, HOOK, HOOK_VERSION, defaultAsarPath, status, patch, stripHook, readAsar, findTarget };
+module.exports = { MARKER, HOOK, HOOK_VERSION, ANCHORS, matchedAnchor, defaultAsarPath, status, patch, stripHook, readAsar, findTarget };
