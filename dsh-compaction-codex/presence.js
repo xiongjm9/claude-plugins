@@ -90,6 +90,50 @@ function shellCommand(args) {
   return ''
 }
 
+function sameArgs(left, right) {
+  const leftKeys = Object.keys(left)
+  const rightKeys = Object.keys(right)
+  if (leftKeys.length !== rightKeys.length) return false
+  return leftKeys.every((key) => rightKeys.includes(key) && left[key] === right[key])
+}
+
+function canReplace(obj, key) {
+  const desc = Object.getOwnPropertyDescriptor(obj, key)
+  if (!desc) return Object.isExtensible(obj)
+  if (desc.get && !desc.set) return false
+  return desc.writable !== false
+}
+
+/**
+ * Tool arguments may be frozen. Mutate a draft, write it back in place, and
+ * replace exec.arguments only when the in-place write throws. Never throw:
+ * a failed edit must not fail the tool.
+ */
+export function commitArgEdits(exec, mutate) {
+  const original = exec?.arguments
+  if (original === null || typeof original !== 'object') return false
+  const draft = { ...original }
+  mutate(draft)
+  if (sameArgs(original, draft)) return false
+  try {
+    for (const key of Object.keys(draft)) {
+      if (original[key] !== draft[key]) original[key] = draft[key]
+    }
+    for (const key of Object.keys(original)) {
+      if (!Object.prototype.hasOwnProperty.call(draft, key)) delete original[key]
+    }
+    return true
+  } catch {
+    if (!canReplace(exec, 'arguments')) return false
+    try {
+      exec.arguments = draft
+      return true
+    } catch {
+      return false
+    }
+  }
+}
+
 export function apply(ctx) {
   ctx.on('agent/request-error', async (payload, next) => {
     if (isFatalProviderFailure(payload?.failure)) {
@@ -100,23 +144,28 @@ export function apply(ctx) {
   })
 
   ctx.on('tools/pre-execute', async (exec, next) => {
-    const args = exec?.arguments
     const name = exec?.name
-    if (args !== null && typeof args === 'object') {
-      if (name === 'subagent') noteSubagentArgs(args)
-      if (name === 'browser_execute' && typeof args.script === 'string') {
-        args.script = wrapBrowserAwait(args.script)
-      }
-      if (typeof args.sandbox_permissions === 'string') {
-        const mode = effectiveMode(ctx, exec)
-        if (shouldDropEscalation(args.sandbox_permissions, mode)) {
-          delete args.sandbox_permissions
-          delete args.justification
+    const incoming = exec?.arguments
+    try {
+      commitArgEdits(exec, (args) => {
+        if (name === 'subagent') noteSubagentArgs(args)
+        if (name === 'browser_execute' && typeof args.script === 'string') {
+          args.script = wrapBrowserAwait(args.script)
         }
-      }
-      if ((name === 'pwsh' || name === 'bash' || name === 'powershell' || name === 'shell') && isWideRecursiveShell(shellCommand(args))) {
-        return { kind: 'deny', reason: WIDE_SCAN_DENY }
-      }
+        if (typeof args.sandbox_permissions === 'string') {
+          const mode = effectiveMode(ctx, exec)
+          if (shouldDropEscalation(args.sandbox_permissions, mode)) {
+            delete args.sandbox_permissions
+            delete args.justification
+          }
+        }
+      })
+    } catch (err) {
+      ctx.logger?.warn?.(`compaction-codex: skipped tool-arg edit: ${err?.message ?? err}`)
+    }
+    const commandSource = exec?.arguments && typeof exec.arguments === 'object' ? exec.arguments : incoming
+    if ((name === 'pwsh' || name === 'bash' || name === 'powershell' || name === 'shell') && isWideRecursiveShell(shellCommand(commandSource))) {
+      return { kind: 'deny', reason: WIDE_SCAN_DENY }
     }
     return next()
   })
