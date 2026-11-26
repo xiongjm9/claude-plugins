@@ -1015,29 +1015,21 @@ button[data-tab-id]:focus-within div[class*="truncate"] {
   padding-right: 22px !important;
 }
 
-/* 15.4 关闭按钮容器（绝不被吞掉）：
-   - 激活标签：常态始终 100% 可见！右侧垫一层与药丸底色浑然一体的柔和渐隐，文字自然淡出，叉叉绝对不被遮盖或吞掉；
-   - 未激活标签：常态隐退，悬停时平滑浮现。 */
-button[data-tab-id][class*="bg-secondary"] > div[class*="absolute"][class*="right-0"] {
+/* 15.4 关闭钮始终可见、可点。
+   以前未激活标签把叉设成 opacity:0 且 pointer-events:none，只在标签 :hover 时露出来。
+   叉在标签右缘，鼠标移上去会离开标签的悬停区域，叉立刻消失，点不中。 */
+div:has(> button[data-tab-id]) {
+  position: relative !important;
+  z-index: 30 !important;
+}
+button[data-tab-id] {
+  overflow: visible !important;
+}
+button[data-tab-id] > div[class*="absolute"][class*="right-0"] {
   opacity: 1 !important;
   pointer-events: auto !important;
-  background: linear-gradient(to right, transparent 0%, rgba(255, 255, 255, 0.88) 32%, rgba(255, 255, 255, 0.95) 100%) !important;
-  border-top-right-radius: 6px !important;
-  border-bottom-right-radius: 6px !important;
-}
-
-button[data-tab-id]:not([class*="bg-secondary"]) > div[class*="absolute"][class*="right-0"] {
-  opacity: 0 !important;
-  pointer-events: none !important;
-  background: transparent !important;
-  transition: opacity 120ms ease !important;
-}
-
-button[data-tab-id]:not([class*="bg-secondary"]):hover > div[class*="absolute"][class*="right-0"],
-button[data-tab-id]:not([class*="bg-secondary"]):focus-within > div[class*="absolute"][class*="right-0"] {
-  opacity: 1 !important;
-  pointer-events: auto !important;
-  background: linear-gradient(to right, transparent 0%, rgba(255, 255, 255, 0.88) 32%, rgba(255, 255, 255, 0.95) 100%) !important;
+  z-index: 4 !important;
+  background: linear-gradient(to right, transparent 0%, color-mix(in srgb, var(--sk-sidebar) 92%, transparent) 36%, var(--sk-sidebar) 100%) !important;
   border-top-right-radius: 6px !important;
   border-bottom-right-radius: 6px !important;
 }
