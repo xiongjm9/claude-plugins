@@ -3,6 +3,7 @@ import {
   apply,
   commitArgEdits,
   isFatalProviderFailure,
+  isNodeModulesScan,
   isWideRecursiveShell,
   noteSubagentArgs,
   shouldDropEscalation,
@@ -27,6 +28,17 @@ assert.equal(isWideRecursiveShell("Get-ChildItem -Path 'D:\\code' -Recurse"), tr
 assert.equal(isWideRecursiveShell('Get-ChildItem D:\\workSpace -Recurse'), true)
 assert.equal(isWideRecursiveShell('Get-ChildItem D:\\code\\ms-order -Recurse'), false)
 assert.equal(isWideRecursiveShell('rg -n foo D:\\code'), false)
+
+const hasModules = (path) => path.toLowerCase() === 'd:\\code\\ms-order\\node_modules'
+assert.equal(isNodeModulesScan('Get-ChildItem node_modules -Recurse -File', hasModules), true)
+assert.equal(isNodeModulesScan("cd D:\\code\\ms-order; Get-ChildItem node_modules -Recurse -File -Include *.js", hasModules), true)
+assert.equal(isNodeModulesScan('cd D:\\code\\ms-order; Get-ChildItem -Recurse -Include *.json', hasModules), true)
+assert.equal(isNodeModulesScan('Get-ChildItem D:\\code\\ms-order -Recurse', hasModules), true)
+assert.equal(isNodeModulesScan('Get-ChildItem D:\\code\\ms-order\\src -Recurse', hasModules), false)
+assert.equal(isNodeModulesScan("cd D:\\code\\ms-order; Get-ChildItem .\\src -Recurse", hasModules), false)
+assert.equal(isNodeModulesScan('rg -n foo D:\\code\\ms-order', hasModules), false)
+assert.equal(isNodeModulesScan('rg -n foo D:\\code\\ms-order\\node_modules\\vue', hasModules), true)
+assert.equal(isNodeModulesScan('Get-ChildItem D:\\code\\ms-order\\src\\App.vue', hasModules), false)
 
 const args = { prompt: '修这一页' }
 assert.equal(noteSubagentArgs(args), true)
@@ -70,5 +82,10 @@ assert.match(live.arguments.script, /^\(async \(\) => \{/)
 const wide = { name: 'pwsh', arguments: Object.freeze({ command: "Get-ChildItem -Path 'D:\\code' -Recurse" }) }
 const denied = await handlers.get('tools/pre-execute')(wide, async () => 'next')
 assert.equal(denied.kind, 'deny')
+
+const modules = { name: 'pwsh', arguments: Object.freeze({ command: 'Get-ChildItem node_modules -Recurse' }) }
+const modulesDenied = await handlers.get('tools/pre-execute')(modules, async () => 'next')
+assert.equal(modulesDenied.kind, 'deny')
+assert.match(modulesDenied.reason, /node_modules/)
 
 console.log('ok presence')

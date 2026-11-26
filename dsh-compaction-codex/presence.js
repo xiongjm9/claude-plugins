@@ -4,6 +4,8 @@
  * because that engine runs inside the preset, not on the host.
  */
 
+import { existsSync } from 'node:fs'
+
 const MODE_RANK = {
   'read-only': 0,
   'workspace-write': 1,
@@ -22,6 +24,8 @@ const WIDE_ROOTS = new Set(['d:', 'd:\\code', 'd:\\workspace'])
 const SUBAGENT_NOTE = '父任务已经核对过的文件契约、路径和决定要写在任务里，不要再全量重读公共组件。'
 
 const WIDE_SCAN_DENY = '不要对 D:\\、D:\\code、D:\\workSpace 做 Get-ChildItem -Recurse。改用 rg，或把路径缩到具体项目目录。'
+
+const NODE_MODULES_DENY = '不要递归扫描 node_modules，也不要在含有 node_modules 的目录上 Get-ChildItem -Recurse。依赖目录默认不看。改用 rg（它跳过 gitignore），或把路径缩到具体源码子目录。'
 
 export function isFatalProviderFailure(failure) {
   const message = String(failure?.message || '').toLowerCase()
@@ -58,8 +62,69 @@ function commandPaths(command) {
 /** True when a shell command recursively lists a drive or workspace root. */
 export function isWideRecursiveShell(command) {
   const text = String(command || '')
-  if (!/(?:^|\s)-Recurse\b|(?:^|\s)-r\b/i.test(text)) return false
+  if (!hasRecurseFlag(text)) return false
   return commandPaths(text).some((item) => WIDE_ROOTS.has(normalizeRoot(item)))
+}
+
+function hasRecurseFlag(text) {
+  return /(?:^|\s)-Recurse\b|(?:^|\s)-r\b/i.test(text)
+}
+
+function isRecursiveListing(text) {
+  return /\b(?:Get-ChildItem|gci|ls|dir)\b/i.test(text) && hasRecurseFlag(text)
+}
+
+/** Path arguments of each recursive listing. A bare `gci -Recurse` uses the preceding cd. */
+function listingTargets(command) {
+  const targets = []
+  let cwd = ''
+  for (const raw of String(command || '').split(/[;&|]+/)) {
+    const clause = raw.trim()
+    const cd = clause.match(/^(?:cd|Set-Location|sl)\s+(?:-(?:LiteralPath|Path)\s+)?(?:'([^']+)'|"([^"]+)"|(\S+))\s*$/i)
+    if (cd) {
+      cwd = cd[1] || cd[2] || cd[3] || cwd
+      continue
+    }
+    if (!isRecursiveListing(clause)) continue
+    const flagged = clause.match(/-(?:Path|LiteralPath)\s+(?:'([^']+)'|"([^"]+)"|(\S+))/i)
+    let target = flagged ? (flagged[1] || flagged[2] || flagged[3] || '') : ''
+    if (!target) {
+      const bare = clause.match(/\b(?:Get-ChildItem|gci|ls|dir)\s+(?:'([^']+)'|"([^"]+)"|([^\s-][^\s]*))/i)
+      target = bare ? (bare[1] || bare[2] || bare[3] || '') : ''
+    }
+    if (!target || target.startsWith('-')) target = cwd
+    if (target && !/^[a-zA-Z]:[\\/]/.test(target) && /^[a-zA-Z]:/.test(cwd)) {
+      const child = target.replace(/^\.[\\/]/, '')
+      target = child ? `${cwd.replace(/[\\/]+$/, '')}\\${child}` : cwd
+    }
+    if (target) targets.push(target)
+  }
+  return targets
+}
+
+/**
+ * True when a shell command would enumerate node_modules.
+ * Explicit targets are refused outright. A recursive listing of a parent is
+ * refused only when that parent currently contains node_modules, because
+ * Get-ChildItem -Recurse descends into it.
+ */
+export function isNodeModulesScan(command, exists = existsSync) {
+  const text = String(command || '')
+  if (/\b(?:rg|grep|findstr)\b/i.test(text)) {
+    return commandPaths(text).some((item) => /(^|\\)node_modules(\\|$)/i.test(normalizeRoot(item)))
+  }
+  if (!isRecursiveListing(text)) return false
+  if (/(^|[\s'"`=:\\/])node_modules([\\/'\s"`]|$)/i.test(text)) return true
+  return listingTargets(text).some((target) => {
+    const root = normalizeRoot(target)
+    if (!/^[a-z]:\\/.test(root)) return false
+    if (/(^|\\)node_modules(\\|$)/i.test(root)) return true
+    try {
+      return exists(`${root}\\node_modules`)
+    } catch {
+      return false
+    }
+  })
 }
 
 export function noteSubagentArgs(args) {
@@ -164,8 +229,10 @@ export function apply(ctx) {
       ctx.logger?.warn?.(`compaction-codex: skipped tool-arg edit: ${err?.message ?? err}`)
     }
     const commandSource = exec?.arguments && typeof exec.arguments === 'object' ? exec.arguments : incoming
-    if ((name === 'pwsh' || name === 'bash' || name === 'powershell' || name === 'shell') && isWideRecursiveShell(shellCommand(commandSource))) {
-      return { kind: 'deny', reason: WIDE_SCAN_DENY }
+    const command = shellCommand(commandSource)
+    if (name === 'pwsh' || name === 'bash' || name === 'powershell' || name === 'shell') {
+      if (isWideRecursiveShell(command)) return { kind: 'deny', reason: WIDE_SCAN_DENY }
+      if (isNodeModulesScan(command)) return { kind: 'deny', reason: NODE_MODULES_DENY }
     }
     return next()
   })

@@ -69,7 +69,7 @@ Set these on the `compaction-codex` row inside a preset's `compaction` group.
 
 The summary instruction always adds the headings 已完成, 未完成, 用户决定, and 关键路径, and tells the model not to keep assistant identity or sandbox slogans. A summary model whose name contains `sol` is called with `reasoningEffort: low`.
 
-`presence.js` is the loader entry the market can see. It also strips a sandbox escalation that is not wider than the current mode, wraps a top-level `await` in `browser_execute`, refuses `Get-ChildItem -Recurse` on `D:\`, `D:\code`, and `D:\workSpace`, and prepends a one-line contract reminder to a subagent task. It does not register a second compaction engine.
+`presence.js` is the loader entry the market can see. It also strips a sandbox escalation that is not wider than the current mode, wraps a top-level `await` in `browser_execute`, refuses `Get-ChildItem -Recurse` on `D:\`, `D:\code`, and `D:\workSpace`, refuses a recursive listing of `node_modules` or of a directory that contains it, and prepends a one-line contract reminder to a subagent task. It does not register a second compaction engine.
 
 ## Differences from Codex
 
