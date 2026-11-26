@@ -15,7 +15,10 @@ powershell -ExecutionPolicy Bypass -File skills-sync.ps1 -Apply -FixBroken
 默认源目录 `%USERPROFILE%\.agents\skills`，默认客户端：
 
 - `%USERPROFILE%\.claude\skills`
+- `%USERPROFILE%\.gemini\skills`
 - `%USERPROFILE%\.grok\skills`
+
+`.gemini\skills` 与 `.claude\skills` 同为 junction 镜像；Antigravity 另有 `%USERPROFILE%\.gemini\config\skills.json` 的 entries 直接指向源目录，两处都指向 `~/.agents/skills`，因此改技能只需改源目录。
 
 脚本只处理含 `SKILL.md` 的目录，不会动客户端里已有的第三方技能或真实目录。断链只在 `-FixBroken` 时删除重建；真实目录冲突只报告，不覆盖。
 

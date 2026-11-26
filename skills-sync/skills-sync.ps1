@@ -2,6 +2,7 @@ param(
     [string]$Source = (Join-Path $env:USERPROFILE ".agents\skills"),
     [string[]]$Clients = @(
         (Join-Path $env:USERPROFILE ".claude\skills"),
+        (Join-Path $env:USERPROFILE ".gemini\skills"),
         (Join-Path $env:USERPROFILE ".grok\skills")
     ),
     [switch]$Apply,
