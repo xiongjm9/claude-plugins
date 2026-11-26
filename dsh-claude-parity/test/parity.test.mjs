@@ -8,19 +8,19 @@ import { readMemoryFile, writeMemory } from '../lib/memory.js'
 import { describeRestore, restoreSteps, snapshotFile } from '../lib/rewind.js'
 import { commandMentionsSecret, denialReason, isSecretPath } from '../lib/secret.js'
 
-test('secret paths match the Claude Code read deny list', () => {
-  assert.equal(isSecretPath('.env'), true)
-  assert.equal(isSecretPath('./.env.local'), true)
-  assert.equal(isSecretPath('D:/code/app/.env.production'), true)
+test('secret paths deny secrets and credentials, but allow .env reads', () => {
+  assert.equal(isSecretPath('.env'), false)
+  assert.equal(isSecretPath('./.env.local'), false)
+  assert.equal(isSecretPath('D:/code/app/.env.production'), false)
   assert.equal(isSecretPath('src/secrets/token.txt'), true)
   assert.equal(isSecretPath('config/credentials.json'), true)
   assert.equal(isSecretPath('src/config.ts'), false)
   assert.equal(isSecretPath('credentials.json'), false)
-  assert.equal(denialReason('read', { file_path: '.env' })?.includes('拒绝读取'), true)
+  assert.equal(denialReason('read', { file_path: '.env' }), undefined)
   assert.equal(denialReason('grep', { path: 'src', pattern: 'token' }), undefined)
-  assert.equal(denialReason('glob', { pattern: '**/.env' })?.includes('拒绝枚举'), true)
+  assert.equal(denialReason('glob', { pattern: '**/.env' }), undefined)
   assert.equal(denialReason('write', { file_path: '.env' }), undefined)
-  assert.equal(commandMentionsSecret('Get-Content .env'), true)
+  assert.equal(commandMentionsSecret('Get-Content .env'), false)
   assert.equal(commandMentionsSecret('Get-ChildItem src'), false)
   assert.equal(denialReason('pwsh', { command: 'type secrets\\key.txt' })?.includes('拒绝读取'), true)
 })
