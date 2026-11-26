@@ -370,10 +370,16 @@ window.__ModuleLoader__.load({
 			) : "";
 			const varsImportant = Object.keys(tokens).map((k) => k + ":" + tokens[k] + " !important").join(";");
 			const bodyBg = wall ? "transparent" : fallback;
-			const typo = "\nhtml.dsh-ag-skin,\nhtml.dsh-ag-skin body {\n  --dsw-font-family: \"PingFang SC\", \"PingFangSC-Regular\", \"PingFangSC\", \"\u82f9\u65b9-\u7b80\", \"\u82f9\u65b9\", \"Hiragino Sans GB\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", sans-serif;\n  font-family: \"PingFang SC\", \"PingFangSC-Regular\", \"PingFangSC\", \"\u82f9\u65b9-\u7b80\", \"\u82f9\u65b9\", \"Hiragino Sans GB\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", sans-serif!important;\n  -webkit-font-smoothing: auto;\n  text-rendering: auto;\n}\nhtml.dsh-ag-skin button,\nhtml.dsh-ag-skin input,\nhtml.dsh-ag-skin textarea,\nhtml.dsh-ag-skin select,\nhtml.dsh-ag-skin option {\n  font-family: inherit !important;\n}\nhtml.dsh-ag-skin *:not(pre):not(code):not(kbd):not(samp):not(tt):not([class*=\"font-mono\"]):not([class*=\"text-code\"]):not([class*=\"codicon\"]):not([class*=\"iconfont\"]):not([class*=\"remixicon\"]):not([class^=\"icon-\"]) {\n  font-family: inherit !important;\n}\nhtml.dsh-ag-skin pre,\nhtml.dsh-ag-skin code,\nhtml.dsh-ag-skin kbd,\nhtml.dsh-ag-skin samp,\nhtml.dsh-ag-skin tt,\nhtml.dsh-ag-skin [class*=\"font-mono\"],\nhtml.dsh-ag-skin [class*=\"text-code\"] {\n  font-family: ui-monospace, \"SF Mono\", \"Sarasa Mono SC\", \"Cascadia Code\", Consolas, \"Microsoft YaHei UI\", monospace !important;\n}";
+			const t = skin.tokens;
+			const baseSolid = rgba(t.base, 1);
+			const layerSolid = rgba(t.base2, 1);
+			const fillSolid = rgba(t.sidebar, 1);
+			const dialogRules = "\nhtml.dsh-ag-skin [role=\"dialog\"],\nhtml.dsh-ag-skin [role=\"alertdialog\"],\nhtml.dsh-ag-skin [data-radix-dialog-content],\nhtml.dsh-ag-skin .dshpp-welcome-mask {\n  --dsw-alias-bg-base:" + baseSolid + ";\n  --dsw-alias-bg-layer-1:" + fillSolid + ";\n  --dsw-alias-bg-layer-2:" + layerSolid + ";\n  --dsw-alias-bg-layer-3:" + layerSolid + ";\n  --dsw-alias-bg-overlay:" + fillSolid + ";\n  --dsw-alias-bg-module-platform:" + baseSolid + ";\n  --dsw-specific-tip:" + fillSolid + ";\n  --dsw-specific-menu:" + fillSolid + ";\n  --dsw-menu-surface-fill:" + fillSolid + ";\n  --dsw-alias-label-brand:" + (boot.studio.accent || t.accent) + ";\n  color:" + t.text + ";\n}\nhtml.dsh-ag-skin .dshpp-welcome-card,\nhtml.dsh-ag-skin [role=\"dialog\"]:not(.dshpp-welcome-mask),\nhtml.dsh-ag-skin [role=\"alertdialog\"]:not(.dshpp-welcome-mask),\nhtml.dsh-ag-skin [data-radix-dialog-content] {\n  background-color:" + fillSolid + " !important;\n  background-image:none !important;\n  color:" + t.text + " !important;\n}\nhtml.dsh-ag-skin .dshpp-welcome-mask {\n  background:rgba(16,18,28,.55) !important;\n}\nhtml.dsh-ag-skin .dshpp-welcome-ops button {\n  background:" + t.text + " !important;\n  color:" + baseSolid + " !important;\n}\n";
+			const layoutRules = "\n[data-phase]:has([data-conversation-scroll]),\n[data-conversation-scroll],\n[data-composer-seat],\n[data-conversation-content] {\n  --dsh-chat-user-width: min(768px, calc(100% - 96px)) !important;\n  --dsh-chat-content-width: min(768px, calc(100% - 96px)) !important;\n  --dsh-composer-card-max-width: min(768px, calc(100% - 96px)) !important;\n}\nhtml.dsh-ag-skin [data-sidebar-right-panel] {\n  --dsw-alias-bg-base:" + baseSolid + ";\n  --dsw-alias-bg-layer-1:" + fillSolid + ";\n  --dsw-alias-bg-layer-2:" + layerSolid + ";\n  --dsw-alias-bg-layer-3:" + layerSolid + ";\n  --dsw-alias-bg-overlay:" + fillSolid + ";\n  --dsw-alias-bg-module-platform:" + baseSolid + ";\n  --dsw-specific-input-major:" + fillSolid + ";\n  --dsw-specific-tip:" + fillSolid + ";\n  --dsw-specific-menu:" + fillSolid + ";\n  --dsw-menu-surface-fill:" + fillSolid + ";\n  color:" + t.text + ";\n}\nhtml.dsh-ag-skin [data-sidebar-right-panel] [data-dockkit-host],\nhtml.dsh-ag-skin [data-sidebar-right-panel] [data-dockkit-empty],\nhtml.dsh-ag-skin [data-sidebar-right-panel] [data-dockkit-pane],\nhtml.dsh-ag-skin [data-sidebar-right-panel] [data-dockkit-float] {\n  background-color:" + baseSolid + " !important;\n  background-image:none !important;\n  color:" + t.text + " !important;\n}\n";
+			const typo = "\nhtml.dsh-ag-skin,\nhtml.dsh-ag-skin body {\n  --dsw-font-family: \"PingFang SC\", \"PingFangSC-Regular\", \"PingFangSC\", \"\u82f9\u65b9-\u7b80\", \"\u82f9\u65b9\", \"Hiragino Sans GB\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", sans-serif;\n  font-family: \"PingFang SC\", \"PingFangSC-Regular\", \"PingFangSC\", \"\u82f9\u65b9-\u7b80\", \"\u82f9\u65b9\", \"Hiragino Sans GB\", \"Microsoft YaHei UI\", \"Microsoft YaHei\", sans-serif!important;\n  -webkit-font-smoothing: auto;\n  text-rendering: auto;\n}\nhtml.dsh-ag-skin button,\nhtml.dsh-ag-skin input,\nhtml.dsh-ag-skin textarea,\nhtml.dsh-ag-skin select,\nhtml.dsh-ag-skin option {\n  font-family: inherit !important;\n}\nhtml.dsh-ag-skin *:not(pre):not(code):not(kbd):not(samp):not(tt):not([class*=\"font-mono\"]):not([class*=\"text-code\"]):not([class*=\"codicon\"]):not([class*=\"iconfont\"]):not([class*=\"remixicon\"]):not([class^=\"icon-\"]) {\n  font-family: inherit !important;\n}\nhtml.dsh-ag-skin pre,\nhtml.dsh-ag-skin code,\nhtml.dsh-ag-skin kbd,\nhtml.dsh-ag-skin samp,\nhtml.dsh-ag-skin tt,\nhtml.dsh-ag-skin [class*=\"font-mono\"],\nhtml.dsh-ag-skin [class*=\"text-code\"] {\n  font-family: ui-monospace, \"SF Mono\", \"Sarasa Mono SC\", \"Cascadia Code\", Consolas, \"Microsoft YaHei UI\", monospace !important;\n}\nhtml.dsh-ag-skin [data-presented-file] [data-presented-description] {\n  font-size: 13px !important;\n  line-height: 18px !important;\n}";
 			return "html.dsh-ag-skin{" + vars + ";--dsw-font-family:" + UI_FONT + ";--dsh-ag-fill:" + fill.toFixed(3) + ";--dsh-ag-filter:" + filter + ";background-color:" + fallback + ";color-scheme:light;font-family:" + UI_FONT + " !important;}"
 				+ "html.dsh-ag-skin body{" + varsImportant + ";--dsw-font-family:" + UI_FONT + " !important;background:" + bodyBg + " !important;color-scheme:light !important;font-family:" + UI_FONT + " !important;}"
-				+ wallRules + glassRules + typo;
+				+ wallRules + glassRules + typo + dialogRules + layoutRules;
 		}
 
 		function applyDocumentAttrs(boot) {
@@ -477,6 +483,33 @@ window.__ModuleLoader__.load({
 			for (let i = 0; i < all.length; i++) all[i].removeAttribute("data-dsh-ag-sidebar");
 		}
 
+
+		function applyChatFill() {
+			try {
+				if (window.localStorage && localStorage.getItem("dsh.conversation.contentWidth")) {
+					localStorage.removeItem("dsh.conversation.contentWidth");
+				}
+			} catch (e) {}
+			const sel = "[data-phase]:has([data-conversation-scroll]), [data-conversation-scroll], [data-composer-seat], [data-conversation-content]";
+			const nodes = document.querySelectorAll(sel);
+			for (let i = 0; i < nodes.length; i++) {
+				const el = nodes[i];
+				if (el.style.getPropertyValue("--dsh-chat-content-width") === "100%") {
+					el.style.removeProperty("--dsh-chat-user-width");
+					el.style.removeProperty("--dsh-chat-content-width");
+					el.style.removeProperty("--dsh-composer-card-max-width");
+				}
+			}
+		}
+
+		function ensureChatFill() {
+			applyChatFill();
+			if (typeof ResizeObserver === "function" && !ensureChatFill.ro) {
+				ensureChatFill.ro = new ResizeObserver(function () { applyChatFill(); });
+				ensureChatFill.ro.observe(document.documentElement);
+			}
+		}
+
 		function ensureSidebarWash(boot) {
 			liveSidebarBoot = boot;
 			const on = !!wallBackground(boot);
@@ -514,6 +547,7 @@ window.__ModuleLoader__.load({
 				sidebarWatchTimer = setTimeout(() => {
 					sidebarWatchTimer = 0;
 					try { if (liveSidebarBoot) ensureSidebarWash(liveSidebarBoot); } catch (e) {}
+					try { ensureChatFill(); } catch (e) {}
 				}, 80);
 			});
 			sidebarObserver.observe(document.body, { childList: true, subtree: true });
@@ -530,6 +564,7 @@ window.__ModuleLoader__.load({
 			el.textContent = buildCriticalCss(boot);
 			ensureWallLayer(boot);
 			ensureSidebarWash(boot);
+			ensureChatFill();
 		}
 
 		function wallChipId(boot) {

@@ -383,6 +383,75 @@ html.dsh-ag-skin[data-dsh-ag-glass] [data-radix-popper-content-wrapper] {
 ` : "";
   const varsImportant = Object.entries(tokens).map(([k, v]) => `${k}:${v} !important`).join(";");
   const bodyBg = wall ? "transparent" : fallback;
+  const t = skin.tokens;
+  const baseSolid = rgba(t.base, 1);
+  const layerSolid = rgba(t.base2, 1);
+  const fillSolid = rgba(t.sidebar, 1);
+  const dialogRules = `
+html.dsh-ag-skin [role="dialog"],
+html.dsh-ag-skin [role="alertdialog"],
+html.dsh-ag-skin [data-radix-dialog-content],
+html.dsh-ag-skin .dshpp-welcome-mask {
+  --dsw-alias-bg-base:${baseSolid};
+  --dsw-alias-bg-layer-1:${fillSolid};
+  --dsw-alias-bg-layer-2:${layerSolid};
+  --dsw-alias-bg-layer-3:${layerSolid};
+  --dsw-alias-bg-overlay:${fillSolid};
+  --dsw-alias-bg-module-platform:${baseSolid};
+  --dsw-specific-tip:${fillSolid};
+  --dsw-specific-menu:${fillSolid};
+  --dsw-menu-surface-fill:${fillSolid};
+  --dsw-alias-label-brand:${boot.studio.accent || t.accent};
+  color:${t.text};
+}
+html.dsh-ag-skin .dshpp-welcome-card,
+html.dsh-ag-skin [role="dialog"]:not(.dshpp-welcome-mask),
+html.dsh-ag-skin [role="alertdialog"]:not(.dshpp-welcome-mask),
+html.dsh-ag-skin [data-radix-dialog-content] {
+  background-color:${fillSolid} !important;
+  background-image:none !important;
+  color:${t.text} !important;
+}
+html.dsh-ag-skin .dshpp-welcome-mask {
+  background:rgba(16,18,28,.55) !important;
+}
+html.dsh-ag-skin .dshpp-welcome-ops button {
+  background:${t.text} !important;
+  color:${baseSolid} !important;
+}
+`;
+
+  const layoutRules = `
+[data-phase]:has([data-conversation-scroll]),
+[data-conversation-scroll],
+[data-composer-seat],
+[data-conversation-content] {
+  --dsh-chat-user-width: min(768px, calc(100% - 96px)) !important;
+  --dsh-chat-content-width: min(768px, calc(100% - 96px)) !important;
+  --dsh-composer-card-max-width: min(768px, calc(100% - 96px)) !important;
+}
+html.dsh-ag-skin [data-sidebar-right-panel] {
+  --dsw-alias-bg-base:${baseSolid};
+  --dsw-alias-bg-layer-1:${fillSolid};
+  --dsw-alias-bg-layer-2:${layerSolid};
+  --dsw-alias-bg-layer-3:${layerSolid};
+  --dsw-alias-bg-overlay:${fillSolid};
+  --dsw-alias-bg-module-platform:${baseSolid};
+  --dsw-specific-input-major:${fillSolid};
+  --dsw-specific-tip:${fillSolid};
+  --dsw-specific-menu:${fillSolid};
+  --dsw-menu-surface-fill:${fillSolid};
+  color:${t.text};
+}
+html.dsh-ag-skin [data-sidebar-right-panel] [data-dockkit-host],
+html.dsh-ag-skin [data-sidebar-right-panel] [data-dockkit-empty],
+html.dsh-ag-skin [data-sidebar-right-panel] [data-dockkit-pane],
+html.dsh-ag-skin [data-sidebar-right-panel] [data-dockkit-float] {
+  background-color:${baseSolid} !important;
+  background-image:none !important;
+  color:${t.text} !important;
+}
+`;
   const typo = `
 html.dsh-ag-skin,
 html.dsh-ag-skin body {
@@ -409,10 +478,14 @@ html.dsh-ag-skin tt,
 html.dsh-ag-skin [class*="font-mono"],
 html.dsh-ag-skin [class*="text-code"] {
   font-family: ui-monospace, "SF Mono", "Sarasa Mono SC", "Cascadia Code", Consolas, "Microsoft YaHei UI", monospace !important;
+}
+html.dsh-ag-skin [data-presented-file] [data-presented-description] {
+  font-size: 13px !important;
+  line-height: 18px !important;
 }`;
   return `html.dsh-ag-skin{${vars};--dsw-font-family:${UI_FONT};--dsh-ag-fill:${fill.toFixed(3)};--dsh-ag-filter:${filter};background-color:${fallback};color-scheme:light;font-family:${UI_FONT} !important;}
 html.dsh-ag-skin body{${varsImportant};--dsw-font-family:${UI_FONT} !important;background:${bodyBg} !important;color-scheme:light !important;font-family:${UI_FONT} !important;}
-${wallRules}${glassRules}${typo}`;
+${wallRules}${glassRules}${typo}${dialogRules}${layoutRules}`;
 }
 
 export function bootPayload(boot) {

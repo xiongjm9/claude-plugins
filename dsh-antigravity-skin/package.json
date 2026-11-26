@@ -1,6 +1,6 @@
 {
   "name": "dsh-antigravity-skin",
-  "version": "0.5.7",
+  "version": "0.5.12",
   "description": "DeepSeek Harness 独立外观插件：主题、材质、壁纸与本地备份。",
   "private": true,
   "type": "module",
