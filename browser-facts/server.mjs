@@ -1,4 +1,4 @@
-// Local MCP server: launch one visible Chrome and return live page facts.
+// Local MCP server: launch one headless Chrome and return page diagnostics.
 // Stdout is MCP only. Diagnostics go to stderr.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
@@ -11,7 +11,7 @@ const PORT = Number(process.env.BROWSER_FACTS_PORT || 9333);
 const PROFILE =
   process.env.BROWSER_FACTS_PROFILE ||
   join(process.env.LOCALAPPDATA || join(homedir(), "AppData", "Local"), "browser-facts", "profile");
-const HEADLESS = process.env.BROWSER_FACTS_HEADLESS === "1";
+const HEADLESS = process.env.BROWSER_FACTS_HEADLESS !== "0";
 
 let live = null;
 let launching = null;
@@ -94,7 +94,7 @@ async function ensureBrowser() {
       "about:blank",
     ];
     if (HEADLESS) args.splice(args.length - 2, 0, "--headless=new", "--disable-gpu");
-    const child = spawn(exe, args, { detached: true, stdio: "ignore", windowsHide: false });
+    const child = spawn(exe, args, { detached: true, stdio: "ignore", windowsHide: HEADLESS });
     child.unref();
     const deadline = Date.now() + 15000;
     while (Date.now() < deadline) {
@@ -211,8 +211,30 @@ const FACTS_EXPRESSION = `(() => {
     title: document.title,
     readyState: document.readyState,
     headings: [...document.querySelectorAll("h1,h2,h3")].map((el) => textOf(el)).filter(Boolean).slice(0, 30),
-    text: textOf(document.body).slice(0, 8000),
-    controls
+    text: textOf(document.body).slice(0, 4000),
+    controls: controls.slice(0, 20)
+  };
+})()`;
+
+const DIAG_EXPRESSION = `(() => {
+  const nav = performance.getEntriesByType("navigation")[0];
+  const slowResources = performance.getEntriesByType("resource")
+    .filter((entry) => entry.duration >= 300)
+    .sort((a, b) => b.duration - a.duration)
+    .slice(0, 12)
+    .map((entry) => ({
+      name: String(entry.name).slice(0, 180),
+      type: entry.initiatorType,
+      ms: Math.round(entry.duration)
+    }));
+  return {
+    domNodes: document.querySelectorAll("*").length,
+    navigation: nav ? {
+      ms: Math.round(nav.duration),
+      domContentLoaded: Math.round(nav.domContentLoadedEventEnd),
+      load: Math.round(nav.loadEventEnd)
+    } : null,
+    slowResources
   };
 })()`;
 
@@ -250,6 +272,10 @@ function argText(arg) {
   return arg.type || "";
 }
 
+function finishTiming(row, timestamp) {
+  if (row && row.started != null && timestamp != null) row.ms = Math.round((timestamp - row.started) * 1000);
+}
+
 function collectSide(page) {
   const network = new Map();
   const consoleLines = [];
@@ -262,15 +288,21 @@ function collectSide(page) {
         type: event.params.type || "",
         status: 0,
         error: "",
+        started: event.params.timestamp,
       });
     } else if (event.method === "Network.responseReceived") {
       const row = network.get(event.params.requestId) || { url: event.params.response?.url || "", method: "", type: event.params.type || "" };
       row.status = event.params.response?.status || 0;
       row.type = event.params.type || row.type;
+      finishTiming(row, event.params.timestamp);
       network.set(event.params.requestId, row);
+    } else if (event.method === "Network.loadingFinished") {
+      const row = network.get(event.params.requestId);
+      finishTiming(row, event.params.timestamp);
     } else if (event.method === "Network.loadingFailed") {
       const row = network.get(event.params.requestId) || { url: "", method: "", type: event.params.type || "", status: 0 };
       row.error = event.params.errorText || "failed";
+      finishTiming(row, event.params.timestamp);
       network.set(event.params.requestId, row);
     } else if (event.method === "Runtime.consoleAPICalled") {
       consoleLines.push({
@@ -294,25 +326,79 @@ function collectSide(page) {
     return type === "XHR" || type === "Fetch" || type === "Document" || row.status >= 400 || row.error;
   });
   return {
-    network: rows.slice(0, 50),
-    console: consoleLines.slice(-40),
+    network: rows.slice(0, 40),
+    console: consoleLines.filter((line) => line.level === "error" || line.level === "exception" || line.level === "warning").slice(-25),
   };
 }
 
-async function readFacts(page) {
-  let facts = null;
-  let lastError = null;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      facts = await evaluate(page, FACTS_EXPRESSION);
-      break;
-    } catch (error) {
-      lastError = error;
-      await sleep(250);
-    }
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("页面无响应")), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+function buildProblems(side, diag, pageError) {
+  const problems = [];
+  if (pageError) problems.push(pageError);
+  for (const line of side.console) {
+    if (line.level === "error" || line.level === "exception") problems.push(`console: ${line.text}`);
   }
-  if (!facts) throw lastError || new Error("读不到页面");
-  return { ...facts, ...collectSide(page) };
+  for (const row of side.network) {
+    if (row.status >= 400 || row.error) problems.push(`${row.status || "fail"} ${row.method || ""} ${row.url} ${row.error || ""}`.trim());
+    else if (row.ms >= 1000) problems.push(`slow ${row.ms}ms ${row.url}`);
+  }
+  if (diag?.navigation?.ms >= 3000) problems.push(`navigation ${diag.navigation.ms}ms`);
+  for (const resource of diag?.slowResources || []) {
+    if (resource.ms >= 1000) problems.push(`resource ${resource.ms}ms ${resource.name}`);
+  }
+  return problems.slice(0, 25);
+}
+
+async function readFacts(page) {
+  const side = collectSide(page);
+  let facts = null;
+  let diag = null;
+  let pageError = "";
+  try {
+    facts = await withTimeout(evaluate(page, FACTS_EXPRESSION), 2500);
+  } catch (error) {
+    pageError = error instanceof Error ? error.message : String(error);
+  }
+  try {
+    diag = await withTimeout(evaluate(page, DIAG_EXPRESSION), 2500);
+  } catch (error) {
+    if (!pageError) pageError = error instanceof Error ? error.message : String(error);
+  }
+  const again = collectSide(page);
+  const merged = {
+    network: again.network.length ? again.network : side.network,
+    console: again.console.length ? again.console : side.console,
+  };
+  return {
+    problems: buildProblems(merged, diag, pageError),
+    pageError,
+    url: facts?.url || "",
+    title: facts?.title || "",
+    readyState: facts?.readyState || "",
+    headings: facts?.headings || [],
+    text: facts?.text || "",
+    controls: facts?.controls || [],
+    domNodes: diag?.domNodes ?? null,
+    navigation: diag?.navigation || null,
+    slowResources: diag?.slowResources || [],
+    network: merged.network.map(({ started, ...row }) => row),
+    console: merged.console,
+  };
 }
 
 async function browserRead(args) {
@@ -459,7 +545,7 @@ async function browserCdp(args) {
 const TOOLS = [
   {
     name: "browser_read",
-    description: "打开一个 http(s) 链接并返回浏览器里的真实数据：最终 URL、标题、可见文本、标题层级、控件、控制台、网络请求。会启动或复用本机独立 Chrome。",
+    description: "打开一个 http(s) 链接并返回诊断数据：problems、控制台错误、失败或慢请求、DOM 规模、可见文本。默认无头 Chrome，不需要人看窗口。",
     inputSchema: {
       type: "object",
       properties: {

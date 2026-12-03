@@ -134,6 +134,8 @@ test("opens a page and reads console, network, and a click", async () => {
     assert.match(facts.text, /团期单元格/);
     assert.ok(facts.console.some((line) => line.text.includes("fixture-console-error")));
     assert.ok(facts.network.some((row) => row.url.includes("/api/missing") && row.status === 500));
+    assert.ok(facts.problems.some((line) => line.includes("fixture-console-error")));
+    assert.ok(facts.problems.some((line) => line.includes("500") && line.includes("/api/missing")));
 
     const clicked = await call("tools/call", {
       name: "browser_act",
