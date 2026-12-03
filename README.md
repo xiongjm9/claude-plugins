@@ -7,6 +7,7 @@
 | [ai-usage-review](ai-usage-review/) | 汇总本机 Claude Code / Antigravity / Grok 日志，统计会话、提示、返工和危险 git 命令 |
 | [antigravity-custom-theme](antigravity-custom-theme/) | Antigravity 浅色主题与中文主题切换器，更新后由守护进程自动恢复 |
 | [cdp-launch](cdp-launch/) | 用独立用户目录启动带远程调试端口的 Chrome / Edge，供 CDP 测试使用 |
+| [browser-facts](browser-facts/) | 对话里打开链接并读取本机 Chrome 的页面、控制台和网络；Antigravity 与 DeepSeek Harness 共用 |
 | [cc-remote-search](cc-remote-search/) | Claude Code 接第三方模型时补上网页搜索和抓取；官方 Anthropic 地址仍用原生 WebSearch |
 | [dsh-antigravity-skin](dsh-antigravity-skin/) | DeepSeek Harness 独立外观插件：五套浅色皮肤、材质和壁纸，并可与 Antigravity 主题按 boot.json 同步 |
 | [dsh-browser-plus](dsh-browser-plus/) | DeepSeek Harness 可见浏览器的本地副本：保留上游 0.5.2，并加上 F12 开发者工具和本地 JS 覆盖。桌面 profile 用 link 挂这里，避免 npm 更新盖掉 |

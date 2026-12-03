@@ -1,0 +1,4 @@
+{
+  "name": "browser-facts",
+  "description": "Open a link in a local Chrome and return the live page, console, and network."
+}
