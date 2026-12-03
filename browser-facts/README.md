@@ -2,7 +2,7 @@
 
 对话里给一个链接，就启动（或复用）一个本机可见 Chrome，打开它，把浏览器里的真实数据交回来：最终 URL、标题、可见文本、控件、控制台、网络请求。同一个窗口里可以点击、输入、执行页面脚本，或调用当前页的 CDP 方法。
 
-给 DeepSeek Harness 和 Antigravity 用。不走 Antigravity 内置浏览器子代理，所以不受昨天起的 Browser Actuation Rules 按域名询问。也不挂日常 Chrome 的 9222，避免碰到已保存的密码。
+给 DeepSeek Harness 和 Antigravity 用。Antigravity 里一旦调用内置浏览器（`invoke_subagent` 且 `TypeName` 为 `browser`，或 `navigate_page`），`hooks.json` 会直接拒绝，并要求改用 `browser_read`。不挂日常 Chrome 的 9222。
 
 ## 运行位置
 

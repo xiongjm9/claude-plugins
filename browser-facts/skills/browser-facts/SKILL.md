@@ -8,7 +8,7 @@ description: >-
 
 # 浏览器事实
 
-用户一给链接就调用 `browser_read`，`url` 原样传入。不要先问，不要改走 Antigravity 内置 `/browser`，不要去连 9222。
+用户一给链接就调用 `browser_read`，`url` 原样传入。不要先问。不要调用 `invoke_subagent`（哪怕 `TypeName` 是 `browser`），不要走内置浏览器，不要去连 9222。内置浏览器调用会被钩子拒绝。
 
 工具名可能带前缀。用名称以这些结尾的工具：
 

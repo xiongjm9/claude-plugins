@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "browser-facts": {
+      "command": "C:/Program Files/nodejs/node.exe",
+      "args": [
+        "D:/claude-plugins/browser-facts/server.mjs"
+      ]
+    }
+  }
+}

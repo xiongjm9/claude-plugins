@@ -1,0 +1,16 @@
+{
+  "browser-facts": {
+    "PreToolUse": [
+      {
+        "matcher": "invoke_subagent|open_browser_url|navigate_page|new_page|list_pages|select_page|close_page|take_snapshot|take_screenshot|list_console_messages|list_network_requests|get_console_message|get_network_request|get_css_styles|evaluate_script",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node D:/claude-plugins/browser-facts/block-builtin.js",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
